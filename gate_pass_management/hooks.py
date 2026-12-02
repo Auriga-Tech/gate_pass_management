@@ -8,6 +8,23 @@ app_license = "gpl-3.0"
 required_apps = ["frappe/erpnext"]
 
 # ---------------------------------------------------------------------------
+# Desk
+# ---------------------------------------------------------------------------
+
+# The app's tile and entry in the app switcher. `app_logo_url` is deliberately NOT
+# set: Frappe picks the whole site's logo from that hook, so setting it would
+# replace ERPNext's branding (or Frappe's) with this app's icon.
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": "/assets/gate_pass_management/images/gate_pass_management_logo.png",
+		"title": app_title,
+		"route": "/desk/gate-pass-management",
+		"has_permission": "gate_pass_management.utils.permissions.has_app_permission",
+	}
+]
+
+# ---------------------------------------------------------------------------
 # Assets
 # ---------------------------------------------------------------------------
 

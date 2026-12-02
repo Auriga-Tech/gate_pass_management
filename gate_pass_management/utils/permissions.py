@@ -19,6 +19,17 @@ import frappe
 from gate_pass_management.utils import guards
 
 
+def has_app_permission() -> bool:
+	"""Whether the desk shows the Gate Pass Management tile to this user.
+
+	Anyone who can read gate passes, which is the four Gate Pass roles and whoever
+	a site has given the permission to.
+	"""
+	if frappe.session.user == "Administrator":
+		return True
+	return bool(frappe.has_permission("Gate Pass", "read"))
+
+
 def gate_pass_query_conditions(user: str | None = None) -> str:
 	user = user or frappe.session.user
 	if "Administrator" in frappe.get_roles(user):
