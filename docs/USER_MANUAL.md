@@ -359,7 +359,21 @@ Open **Gate Pass Management → Dashboard**.
 - **Selected Period** counts by Posting Date, the last 30 days unless you change it: passes in and out, passes with a discrepancy, compliance exceptions and cancelled passes.
 - Click any number, bar or slice to see the gate passes behind it. **Export Excel** appears if your role may export gate passes.
 - Value is quantity × the rate on the pass. It is not converted between currencies.
-- Cards, tables, menu entries and workspace links for returnables, discrepancies and compliance appear only while that feature is on in **Gate Pass Settings**. Reload the page after changing a switch. Values appear only when **Show Rate and Amount** is on.
+
+The menu runs Home, Dashboard, Gate Pass, Awaiting Receipt and Pending Returnables, then Reports, Masters, Setup and Settings. You see only the entries your role allows.
+
+### What the feature switches hide
+
+The dashboard, the menu and the workspace follow **Gate Pass Settings → Features**. Reload the page after changing a switch. Nothing is deleted: switch a feature back on and its entries return.
+
+| Switch | When it is off |
+|---|---|
+| **Returnable Gate Passes** | No Returnables Out or Overdue Returns on the dashboard, no Return Delay chart or Returnables Still Out table; no Overdue Returns number card; no Pending Returnables link |
+| **Discrepancy Capture** | No With Discrepancy card or column, no Discrepancy By Reason chart; no With Discrepancy number card; no Discrepancy Register or Discrepancy Reason link |
+| **Statutory Compliance Checks** | No Compliance Exceptions card on the dashboard; no Compliance Pending number card; no Compliance Exceptions link |
+| **Show Rate and Amount** (off as shipped) | No values or value columns on the dashboard; discrepancies are counted by quantity |
+
+The links are hidden, not locked: a report still opens from search or a saved address for someone whose role allows it.
 
 ## What to watch daily
 
@@ -729,7 +743,7 @@ to make the app run.
 | **Dating** | How far back or forward a gate pass may be dated |
 | **Party & Items** | **Allowed Party Types**: the only party types the Party Type field offers, and any other is refused on save (leave it empty to allow all; the Default Party Type must be one of them); whether free-text items are permitted; *Hide Fully Gate-Passed Documents in the Picker* (on by default) leaves orders out of the Get Items From list once every line has been passed |
 | **Required Fields** | Which fields are compulsory — vehicle, driver, location, photo, and so on |
-| **Features** | Switches for returnable tracking, discrepancy, compliance, charges, weighbridge, batch/serial |
+| **Features** | Switches for returnable tracking, discrepancy, compliance, rate and amount, charges, weighbridge, batch/serial |
 | **Tracking ID** | An optional reference built from a template of `{{ party_code }}`, `{{ party }}`, `{{ reference_no }}`, `{{ vehicle_number }}`, `{{ posting_date }}` and `{{ direction }}` placeholders. Anything else is refused |
 | **Returnable** | Default return window, reminders, who gets escalations |
 | **Discrepancy** | Whether damage may be recorded after submission, and who may |
