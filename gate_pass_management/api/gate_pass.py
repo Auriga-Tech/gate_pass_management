@@ -663,12 +663,16 @@ def record_discrepancy(gate_pass: str, rows: str, notes: str, reason: str = ""):
 	return {"ok": True, "rows_changed": len(changes)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def override_compliance(gate_pass: str, reason: str):
-	"""Record a deliberate decision to release without a statutory document.
+	"""Release a draft gate pass past the compliance checks failing on it now.
 
 	Deliberately never silent. Someone answers for this, and the Compliance
 	Exceptions report is where an auditor finds them.
+
+	The release is for those checks and for what the pass carries today: another
+	check failing later still blocks, and changing the documents, items or
+	quantities cancels it. The checks go on showing as not passed.
 	"""
 	if not (reason or "").strip():
 		frappe.throw(_("A reason is required to override a compliance check."))
@@ -676,16 +680,30 @@ def override_compliance(gate_pass: str, reason: str):
 	_require_role("compliance_override_roles", _("override compliance checks"))
 	frappe.has_permission("Gate Pass", "submit", gate_pass, throw=True)
 
+	gp = frappe.get_doc("Gate Pass", gate_pass)
+	if gp.docstatus != 0:
+		frappe.throw(_("Only a draft gate pass can be released."))
+	if not guards.get_settings().enable_compliance_checks:
+		frappe.throw(_("Compliance checks are switched off, so none is blocking this pass."))
+
+	from gate_pass_management.compliance import runner
+
+	failing = [r for r in runner.evaluate(gp, gp.source_config) if not r.passed]
+	if not failing:
+		frappe.throw(_("No compliance check is failing on this pass. It can be submitted as it is."))
+
 	frappe.db.set_value("Gate Pass", gate_pass, {
 		"compliance_override_by": frappe.session.user,
 		"compliance_override_reason": reason,
+		"compliance_override_checks": "\n".join(r.check_code for r in failing),
 	}, update_modified=False)
 
 	log_event(
 		gate_pass=gate_pass, event="Compliance Overridden",
 		reason=reason,
-		message=_("Compliance requirement overridden by {0}.").format(
-			frappe.utils.get_fullname(frappe.session.user)
+		message=_("Compliance requirement overridden by {0}: {1}.").format(
+			frappe.utils.get_fullname(frappe.session.user),
+			", ".join(r.label or r.check_code for r in failing),
 		),
 	)
 	get_logger().warning(

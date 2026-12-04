@@ -402,7 +402,11 @@ Move **Advisory → Balanced** first. Reach **Strict** only if you have a reason
 
 ## Overriding a compliance check
 
-If you hold the right role, a blocked compliance check offers an override. You must give a reason. It is recorded permanently against your name and appears in the Compliance Exceptions report.
+If you hold the right role (**Gate Pass Manager**, unless **Gate Pass Settings** names others), a draft gate pass with a blocking compliance check shows **Override Compliance**. Save the pass, press it and give a reason. Then submit the pass as usual - the guard can do that part.
+
+- The override covers the checks failing at that moment. If another check starts failing afterwards, the pass is blocked again.
+- Changing the source documents, party, items or quantities cancels the override. Other edits, such as remarks, keep it.
+- The check still shows as not passed. The pass appears in the Compliance Exceptions report with your name and reason.
 
 Use it when you have independently confirmed the document exists but the system cannot see it. Do not use it to release a genuinely non-compliant dispatch.
 
