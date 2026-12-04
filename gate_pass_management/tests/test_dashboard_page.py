@@ -29,6 +29,7 @@ from gate_pass_management.tests.utils import (
 	gate_pass_from_source,
 	make_gate_pass,
 	make_purchase_order,
+	setting,
 	source_name_for,
 )
 
@@ -187,6 +188,32 @@ class TestItAgreesWithTheReports(FrappeTestCase):
 	def test_a_backwards_period_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			dashboard.get_data({"from_date": today(), "to_date": add_days(today(), -1)})
+
+
+class TestFeatureSwitches(FrappeTestCase):
+	def test_each_switch_is_a_real_setting(self):
+		meta = frappe.get_meta("Gate Pass Settings")
+		for part, switch in dashboard.FEATURES.items():
+			with self.subTest(part=part):
+				self.assertEqual(meta.get_field(switch).fieldtype, "Check")
+
+	def test_the_page_is_told_what_is_on_and_off(self):
+		for value in (0, 1):
+			with self.subTest(value=value), setting(**dict.fromkeys(dashboard.FEATURES.values(), value)):
+				self.assertEqual(
+					dashboard.get_data()["features"], dict.fromkeys(dashboard.FEATURES, bool(value))
+				)
+
+	def test_discrepancy_lines_are_not_sent_while_capture_is_off(self):
+		make_gate_pass(
+			ensure_masters(),
+			submit=True,
+			rows=[{"item_name": "Cracked", "uom": "Nos", "qty": 8, "rate": 5, "damaged_qty": 2}],
+		)
+		with setting(enable_discrepancy=1):
+			self.assertTrue(dashboard.get_data()["lines"])
+		with setting(enable_discrepancy=0):
+			self.assertEqual(dashboard.get_data()["lines"], [])
 
 
 class TestAccess(FrappeTestCase):

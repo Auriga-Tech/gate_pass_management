@@ -154,7 +154,12 @@ class GatePassDashboard {
 	}
 
 	// ------------------------------------------------------------------ columns
+	// a column marked with a feature is left out while that feature is off
 	columns(kind) {
+		return this.all_columns(kind).filter((c) => !c.feature || this.data.features[c.feature]);
+	}
+
+	all_columns(kind) {
 		const text = (label, value) => ({ label, html: (r) => this.esc(value(r)), value });
 		const date = (label, field) => ({
 			label,
@@ -192,7 +197,7 @@ class GatePassDashboard {
 				number(__("Damaged"), "damaged_qty"),
 				number(__("Rejected"), "rejected_qty"),
 				number(__("Affected"), "affected_qty"),
-				number(__("Value"), "affected_value", "money"),
+				{ ...number(__("Value"), "affected_value", "money"), feature: "valuation" },
 			];
 		}
 
@@ -222,7 +227,7 @@ class GatePassDashboard {
 				number(__("Age (Days)"), "age_days", "num", false),
 				number(__("Qty"), "total_qty"),
 				number(__("Still Pending"), "pending_qty"),
-				number(__("Value"), "total_amount", "money"),
+				{ ...number(__("Value"), "total_amount", "money"), feature: "valuation" },
 				status,
 			];
 		}
@@ -233,7 +238,7 @@ class GatePassDashboard {
 				number(__("Days Overdue"), "overdue_days", "num", false),
 				number(__("Sent"), "total_qty"),
 				number(__("Still Out"), "outstanding_qty"),
-				number(__("Value"), "total_amount", "money"),
+				{ ...number(__("Value"), "total_amount", "money"), feature: "valuation" },
 				status,
 			];
 		}
@@ -242,7 +247,7 @@ class GatePassDashboard {
 			text(__("Purpose"), (r) => r.purpose || __("Unassigned")),
 			text(__("Vehicle"), (r) => r.vehicle_number || ""),
 			number(__("Qty"), "total_qty"),
-			number(__("Value"), "total_amount", "money"),
+			{ ...number(__("Value"), "total_amount", "money"), feature: "valuation" },
 			status,
 		];
 	}
@@ -266,13 +271,14 @@ class GatePassDashboard {
 			{ label: first, html: (r) => this.esc(r.label), value: (r) => r.label },
 			figure(__("Awaiting Receipt"), "awaiting", "awaiting"),
 			figure(__("Inside Or At Gate"), "inside", "passes"),
-			figure(__("Returnables Out"), "returnable_out", "returns"),
-			figure(__("Overdue Returns"), "overdue", "returns"),
+			{ ...figure(__("Returnables Out"), "returnable_out", "returns"), feature: "returnable" },
+			{ ...figure(__("Overdue Returns"), "overdue", "returns"), feature: "returnable" },
 			figure(__("Passes In"), "in", "passes"),
 			figure(__("Passes Out"), "out", "passes"),
-			figure(__("With Discrepancy"), "discrepancy", "passes"),
+			{ ...figure(__("With Discrepancy"), "discrepancy", "passes"), feature: "discrepancy" },
 			{
 				label: __("Value Moved"),
+				feature: "valuation",
 				num: true,
 				total: true,
 				format: "money",
@@ -300,7 +306,10 @@ class GatePassDashboard {
 				};
 			})
 			.filter((g) =>
-				["awaiting", "inside", "returnable_out", "in", "out"].some((f) => g[f].length)
+				// a group with nothing in any column on show would be a row of zeros
+				["awaiting", "inside", "in", "out"]
+					.concat(this.data.features.returnable ? ["returnable_out"] : [])
+					.some((f) => g[f].length)
 			)
 			.sort((a, b) => b.in.length + b.out.length - (a.in.length + a.out.length));
 	}
@@ -377,6 +386,9 @@ class GatePassDashboard {
 				<div class="gd-kpi-label">${label}</div><div class="gd-kpi-value">${value}</div><div class="gd-kpi-sub">${sub}</div>
 			</button>`;
 
+		const { returnable: returns_on, discrepancy: discrepancy_on } = this.data.features;
+		const { compliance, valuation } = this.data.features;
+
 		const now = [
 			kpi(
 				__("Awaiting Receipt"),
@@ -399,76 +411,82 @@ class GatePassDashboard {
 				"passes",
 				inside
 			),
-			kpi(
-				__("Returnables Out"),
-				this.num(returnable.length),
-				__("{0} qty not back yet", [this.num(this.sum(returnable, "outstanding_qty"))]),
-				"var(--gd-aqua)",
-				"#0f7752",
-				"returns",
-				returnable
-			),
-			kpi(
-				__("Overdue Returns"),
-				this.num(overdue.length),
-				overdue.length
-					? __("oldest {0} days late", [this.num(overdue[0].overdue_days)])
-					: __("nothing past its due date"),
-				"var(--gd-red)",
-				"#a92a2a",
-				"returns",
-				overdue
-			),
+			returns_on &&
+				kpi(
+					__("Returnables Out"),
+					this.num(returnable.length),
+					__("{0} qty not back yet", [this.num(this.sum(returnable, "outstanding_qty"))]),
+					"var(--gd-aqua)",
+					"#0f7752",
+					"returns",
+					returnable
+				),
+			returns_on &&
+				kpi(
+					__("Overdue Returns"),
+					this.num(overdue.length),
+					overdue.length
+						? __("oldest {0} days late", [this.num(overdue[0].overdue_days)])
+						: __("nothing past its due date"),
+					"var(--gd-red)",
+					"#a92a2a",
+					"returns",
+					overdue
+				),
 			kpi(
 				__("Open Drafts"),
 				this.num(drafts.length),
-				__("{0} waiting on compliance", [
-					this.num(drafts.filter((p) => p.compliance_status === "Pending").length),
-				]),
+				compliance
+					? __("{0} waiting on compliance", [
+							this.num(drafts.filter((p) => p.compliance_status === "Pending").length),
+					  ])
+					: __("not submitted yet"),
 				"var(--gd-violet)",
 				"#4a3aa7",
 				"passes",
 				drafts
 			),
-		].join("");
+		].filter(Boolean);
 
-		const movement = (label, rows, accent, ink) =>
-			kpi(
-				label,
-				this.num(rows.length),
-				__("{0} qty, {1}", [
-					this.num(this.sum(rows, "total_qty")),
-					this.money(this.sum(rows, "total_amount")),
-				]),
-				accent,
-				ink,
-				"passes",
-				rows
-			);
+		const movement = (label, rows, accent, ink) => {
+			const qty = this.num(this.sum(rows, "total_qty"));
+			const sub = valuation
+				? __("{0} qty, {1}", [qty, this.money(this.sum(rows, "total_amount"))])
+				: __("{0} qty", [qty]);
+			return kpi(label, this.num(rows.length), sub, accent, ink, "passes", rows);
+		};
 
 		const period = [
 			movement(__("Passes In"), inward, "var(--gd-green)", "#087a08"),
 			movement(__("Passes Out"), outward, "var(--gd-blue)", "#1d5ba6"),
-			kpi(
-				__("With Discrepancy"),
-				this.num(discrepancy.length),
-				__("{0} short, damaged or rejected", [this.money(this.sum(lines, "affected_value"))]),
-				"var(--gd-red)",
-				"#a92a2a",
-				"passes",
-				discrepancy
-			),
-			kpi(
-				__("Compliance Exceptions"),
-				this.num(exceptions.length),
-				__("{0} released by override", [
-					this.num(exceptions.filter((p) => p.compliance_override_by).length),
-				]),
-				"var(--gd-amber)",
-				"#8f6200",
-				"passes",
-				exceptions
-			),
+			discrepancy_on &&
+				kpi(
+					__("With Discrepancy"),
+					this.num(discrepancy.length),
+					valuation
+						? __("{0} short, damaged or rejected", [
+								this.money(this.sum(lines, "affected_value")),
+						  ])
+						: __("{0} qty short, damaged or rejected", [
+								this.num(this.sum(lines, "affected_qty")),
+						  ]),
+					"var(--gd-red)",
+					"#a92a2a",
+					"passes",
+					discrepancy
+				),
+			compliance &&
+				kpi(
+					__("Compliance Exceptions"),
+					this.num(exceptions.length),
+					__("{0} released by override", [
+						this.num(exceptions.filter((p) => p.compliance_override_by).length),
+					]),
+					"var(--gd-amber)",
+					"#8f6200",
+					"passes",
+					exceptions
+				),
 			kpi(
 				__("Cancelled"),
 				this.num(cancelled.length),
@@ -478,24 +496,34 @@ class GatePassDashboard {
 				"passes",
 				cancelled
 			),
-		].join("");
+		].filter(Boolean);
 
 		const locations = this.summarise(passes, (p) => p.location || __("Unassigned"));
 		const parties = this.summarise(passes, (p) => this.party(p));
 		const range = `${this.date(this.data.from_date)} – ${this.date(this.data.to_date)}`;
-		const note = __(
-			"As of {0}. Values are quantity × the rate on the pass, with no currency conversion. Click any figure to see the records behind it.",
-			[this.date(this.data.as_of)]
-		);
+		const note = [
+			__("As of {0}.", [this.date(this.data.as_of)]),
+			valuation
+				? __("Values are quantity × the rate on the pass, with no currency conversion.")
+				: "",
+			__("Click any figure to see the records behind it."),
+		]
+			.filter(Boolean)
+			.join(" ");
+		const summary_note = __("The first {0} figures are right now, the rest are the period", [
+			returns_on ? 4 : 2,
+		]);
+		const row = (cards) =>
+			`<div class="gd-kpis" style="--gd-count:${cards.length}">${cards.join("")}</div>`;
 
 		this.$root.html(`
 			<div class="gd-note">${note}</div>
 			<h2 class="gd-section">${__("Right Now")}</h2>
 			<div class="gd-sub">${__("Open passes of any date. The date filters do not apply here.")}</div>
-			<div class="gd-kpis">${now}</div>
+			${row(now)}
 			<h2 class="gd-section">${__("Selected Period")}</h2>
 			<div class="gd-sub">${__("By Posting Date, {0}", [range])}</div>
-			<div class="gd-kpis">${period}</div>
+			${row(period)}
 			<div class="gd-grid">
 				${this.panel(
 					__("Movement Trend"),
@@ -519,44 +547,56 @@ class GatePassDashboard {
 					__("Receipt Waiting Time"),
 					__("Right now: days since the posting date, passes with no receipt yet"),
 					this.band_chart(awaiting, GD_WAITING, "age_days", "awaiting", "var(--gd-orange)"),
-					{ kind: "awaiting", rows: awaiting }
+					{ wide: !returns_on, kind: "awaiting", rows: awaiting }
 				)}
-				${this.panel(
-					__("Return Delay"),
-					__("Right now: days past the due date, returnables still out"),
-					this.band_chart(returnable, GD_LATE, "overdue_days", "returns", "var(--gd-aqua)"),
-					{ kind: "returns", rows: returnable }
-				)}
-				${this.panel(
-					__("Discrepancy By Reason"),
-					__("Value short, damaged or rejected on the period's passes"),
-					this.reason_chart(lines),
-					{ wide: true, kind: "lines", rows: lines }
-				)}
-				${this.panel(
-					__("Location Summary"),
-					__("First four columns are right now, the rest are the period"),
-					this.table("locations", locations),
-					{ wide: true, kind: "locations", rows: locations }
-				)}
-				${this.panel(
-					__("Party Summary"),
-					__("First four columns are right now, the rest are the period"),
-					this.table("parties", parties),
-					{ wide: true, kind: "parties", rows: parties }
-				)}
+				${
+					returns_on
+						? this.panel(
+								__("Return Delay"),
+								__("Right now: days past the due date, returnables still out"),
+								this.band_chart(returnable, GD_LATE, "overdue_days", "returns", "var(--gd-aqua)"),
+								{ kind: "returns", rows: returnable }
+						  )
+						: ""
+				}
+				${
+					discrepancy_on
+						? this.panel(
+								__("Discrepancy By Reason"),
+								valuation
+									? __("Value short, damaged or rejected on the period's passes")
+									: __("Quantity short, damaged or rejected on the period's passes"),
+								this.reason_chart(lines),
+								{ wide: true, kind: "lines", rows: lines }
+						  )
+						: ""
+				}
+				${this.panel(__("Location Summary"), summary_note, this.table("locations", locations), {
+					wide: true,
+					kind: "locations",
+					rows: locations,
+				})}
+				${this.panel(__("Party Summary"), summary_note, this.table("parties", parties), {
+					wide: true,
+					kind: "parties",
+					rows: parties,
+				})}
 				${this.panel(
 					__("Awaiting Receipt"),
 					__("Right now, oldest first"),
 					this.table("awaiting", awaiting),
 					{ wide: true, kind: "awaiting", rows: awaiting }
 				)}
-				${this.panel(
-					__("Returnables Still Out"),
-					__("Right now, most overdue first"),
-					this.table("returns", returnable),
-					{ wide: true, kind: "returns", rows: returnable }
-				)}
+				${
+					returns_on
+						? this.panel(
+								__("Returnables Still Out"),
+								__("Right now, most overdue first"),
+								this.table("returns", returnable),
+								{ wide: true, kind: "returns", rows: returnable }
+						  )
+						: ""
+				}
 			</div>
 		`);
 	}
@@ -738,17 +778,19 @@ class GatePassDashboard {
 
 	reason_chart(lines) {
 		if (!lines.length) return this.nothing();
-		const value = (rows) => this.sum(rows, "affected_value");
+		const { valuation } = this.data.features;
+		const value = (rows) => this.sum(rows, valuation ? "affected_value" : "affected_qty");
+		const show = (v) => (valuation ? this.money(v) : this.num(v));
 		const groups = [...this.group_by(lines, (l) => l.discrepancy_reason || __("Unassigned"))].sort(
 			(a, b) => value(b[1]) - value(a[1])
 		);
 		return (
-			this.bars(groups, [["", "var(--gd-red)", () => true]], "lines", value, (v) => this.money(v)) +
+			this.bars(groups, [["", "var(--gd-red)", () => true]], "lines", value, show) +
 			`<div class="gd-total-line">${__("Total")}: ${this.figure(
 				__("All discrepancy lines"),
 				"lines",
 				lines,
-				this.money(value(lines))
+				show(value(lines))
 			)}</div>`
 		);
 	}

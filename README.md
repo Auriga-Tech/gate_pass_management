@@ -138,7 +138,16 @@ Row-level visibility can additionally be restricted by source flow, location, ga
 
 **Gate Pass Dashboard** (second entry in the menu) shows what is open right now (awaiting receipt, inside or at gate, returnables out, overdue returns, drafts) and what happened in a chosen period by Posting Date (passes in and out, discrepancies, compliance exceptions, cancellations), with charts and summaries by location and party. Every figure opens the passes behind it.
 
-Its figures are defined as the number cards and reports define them. Values are quantity × the rate carried on the pass, shown in the company currency without conversion.
+Its figures are defined as the number cards and reports define them. Parts of the dashboard follow **Gate Pass Settings**:
+
+| Switch | Off hides |
+|---|---|
+| Returnable Gate Passes | Returnables Out and Overdue Returns cards and columns, Return Delay, Returnables Still Out |
+| Discrepancy Capture | With Discrepancy card and column, Discrepancy By Reason |
+| Statutory Compliance Checks | Compliance Exceptions card |
+| Show Rate and Amount (off as shipped) | Every value figure and column; discrepancies are then counted by quantity |
+
+Values are quantity × the rate carried on the pass, shown in the company currency without conversion.
 
 ---
 

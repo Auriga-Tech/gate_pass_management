@@ -24,6 +24,9 @@ The definitions are the ones the rest of the app already uses:
 * `compliance_exception` equals the Compliance Exceptions report.
 * the discrepancy lines equal the Discrepancy Register.
 
+A card, chart, table or column that belongs to a feature is shown only while
+that feature is on in Gate Pass Settings (`FEATURES`).
+
 `frappe.get_list` applies the row-level restrictions in `utils.permissions`.
 """
 
@@ -32,11 +35,20 @@ from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 from frappe.utils.xlsxutils import make_xlsx
 
+from gate_pass_management.utils import guards
+
 INSIDE_STATUSES = ("Inside", "At Gate")
 NOT_OUT_STATUSES = ("Returned", "Not Applicable")
 COMPLIANCE_OPEN = ("Pending", "Failed")
 DEFAULT_DAYS = 30
 DIMENSIONS = ("company", "location", "gate", "direction", "purpose")
+# part of the dashboard -> the Gate Pass Settings switch that turns it on
+FEATURES = {
+	"returnable": "enable_returnable",
+	"discrepancy": "enable_discrepancy",
+	"compliance": "enable_compliance_checks",
+	"valuation": "enable_valuation",
+}
 
 FIELDS = [
 	"name",
@@ -82,6 +94,7 @@ def get_data(filters: str | dict | None = None):
 	rows = _passes(filters, from_date, to_date)
 	for row in rows:
 		classify(row, today_, from_date, to_date)
+	features = _features()
 
 	return {
 		"as_of": str(today_),
@@ -89,9 +102,17 @@ def get_data(filters: str | dict | None = None):
 		"to_date": str(to_date),
 		"currency": _currency(filters.company),
 		"can_export": bool(frappe.has_permission("Gate Pass", "export")),
+		"features": features,
 		"passes": rows,
-		"lines": _discrepancy_lines([r for r in rows if r.discrepancy]),
+		"lines": (
+			_discrepancy_lines([r for r in rows if r.discrepancy]) if features["discrepancy"] else []
+		),
 	}
+
+
+def _features():
+	settings = guards.get_settings()
+	return {part: bool(cint(settings.get(switch))) for part, switch in FEATURES.items()}
 
 
 def _period(filters, today_):

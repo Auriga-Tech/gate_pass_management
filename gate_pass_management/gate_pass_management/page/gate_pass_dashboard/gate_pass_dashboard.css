@@ -35,7 +35,7 @@ html:not([data-theme="dark"]) .gate-dash-page .page-head {
 .gate-dash a { color: var(--gd-ink); }
 .gate-dash .gd-note { color: var(--gd-muted); font-size: 12px; margin: 4px 0 14px; }
 .gate-dash .gd-section { font-size: 16px; font-weight: 700; margin: 18px 0 2px; color: var(--gd-ink); }
-.gate-dash .gd-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.gate-dash .gd-kpis { display: grid; grid-template-columns: repeat(var(--gd-count, 5), minmax(0, 1fr)); gap: 14px; }
 .gate-dash .gd-kpi {
 	background: var(--gd-card); border: 1px solid var(--gd-line); border-top: 4px solid var(--accent);
 	border-radius: 10px; padding: 14px 16px; cursor: pointer; text-align: left; min-height: 112px;
