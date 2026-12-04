@@ -258,7 +258,7 @@ Legend: **R** reqd · **RO** read-only · **H** hidden · `→` Link target · `
 | `compliance_status` | Select | RO | `Not Applicable` · `Pending` · `Passed` · `Failed` — the roll-up |
 | `compliance_html` | HTML | RO | Colour-coded status board with a **Refresh** button, so the guard re-checks after the sales team generates the missing document instead of reloading the form |
 | `compliance_checked_on` | Datetime | RO | Staleness indicator |
-| `compliance_override_by` / `compliance_override_reason` | Link → User / Small Text | RO | Populated only when a rule set to Warn was overridden; always audited |
+| `compliance_override_by` / `compliance_override_reason` | Link → User / Small Text | RO | Set when a user with an override role releases a draft past its failing checks; always audited |
 
 #### Section — Discrepancy
 
@@ -519,7 +519,7 @@ Field names verified against the installed `india_compliance` source. The provid
 2. A failing check shows the guard **what is missing and who to contact**, from `remediation`. Not an error code.
 3. **Refresh** re-evaluates without losing entered data — the guard clicks it after the sales team generates the document, while the truck waits.
 4. On submit, checks with `recheck_on_submit` re-run inside the submitting transaction, so a check that passed ten minutes ago cannot let a since-cancelled IRN through.
-5. `Block` refuses the submit. `Warn` requires an override reason, and stamps `compliance_override_by` / `compliance_override_reason` and an event log row — so "who let the truck out without an E-Way Bill" is always answerable.
+5. `Block` refuses the submit, `Warn` warns. A user with an override role may release a blocked draft: it needs a reason, stamps `compliance_override_by` / `compliance_override_reason` / `compliance_override_checks` and an event log row — so "who let the truck out without an E-Way Bill" is always answerable. The release covers only the checks failing then, and is cancelled if what the pass carries changes.
 6. Passing check numbers (IRN, EWB) print on the gate slip, which is what the driver actually carries.
 
 #### Extensibility

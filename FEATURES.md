@@ -187,6 +187,7 @@ Each flow configures: child table, item/qty/UOM/rate/warehouse/BOM fields, pendi
 - **Selected period:** passes in and out with quantity and value, passes with discrepancy, compliance exceptions, cancelled passes
 - Movement trend, status and purpose mix, receipt waiting time, return delay, discrepancy value by reason, summaries by location and party
 - Every figure opens the gate passes behind it; Excel export for those with export permission; follows the same row-level restrictions as the list
+- Switch off returnables, discrepancy capture or compliance checks and their cards, tables, menu entries and workspace links go with them; values show only while rate and amount are switched on
 
 ### Reporting
 Pending Gate Passes (with ageing) · Gate Pass Register · Gate Pass vs Document Reconciliation · Discrepancy Register · Pending Returnable Gate Passes · Vehicle Movement & Turnaround · Gate Pass Exceptions · Compliance Exceptions · Enforcement Impact Preview

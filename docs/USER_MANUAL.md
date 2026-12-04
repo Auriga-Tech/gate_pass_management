@@ -359,7 +359,21 @@ Open **Gate Pass Management → Dashboard**.
 - **Selected Period** counts by Posting Date, the last 30 days unless you change it: passes in and out, passes with a discrepancy, compliance exceptions and cancelled passes.
 - Click any number, bar or slice to see the gate passes behind it. **Export Excel** appears if your role may export gate passes.
 - Value is quantity × the rate on the pass. It is not converted between currencies.
-- Cards, tables, menu entries and workspace links for returnables, discrepancies and compliance appear only while that feature is on in **Gate Pass Settings**. Reload the page after changing a switch. Values appear only when **Show Rate and Amount** is on.
+
+The menu runs Home, Dashboard, Gate Pass, Awaiting Receipt and Pending Returnables, then Reports, Masters, Setup and Settings. You see only the entries your role allows.
+
+### What the feature switches hide
+
+The dashboard, the menu and the workspace follow **Gate Pass Settings → Features**. Reload the page after changing a switch. Nothing is deleted: switch a feature back on and its entries return.
+
+| Switch | When it is off |
+|---|---|
+| **Returnable Gate Passes** | No Returnables Out or Overdue Returns on the dashboard, no Return Delay chart or Returnables Still Out table; no Overdue Returns number card; no Pending Returnables link |
+| **Discrepancy Capture** | No With Discrepancy card or column, no Discrepancy By Reason chart; no With Discrepancy number card; no Discrepancy Register or Discrepancy Reason link |
+| **Statutory Compliance Checks** | No Compliance Exceptions card on the dashboard; no Compliance Pending number card; no Compliance Exceptions link |
+| **Show Rate and Amount** (off as shipped) | No values or value columns on the dashboard; discrepancies are counted by quantity |
+
+The links are hidden, not locked: a report still opens from search or a saved address for someone whose role allows it.
 
 ## What to watch daily
 
@@ -388,7 +402,11 @@ Move **Advisory → Balanced** first. Reach **Strict** only if you have a reason
 
 ## Overriding a compliance check
 
-If you hold the right role, a blocked compliance check offers an override. You must give a reason. It is recorded permanently against your name and appears in the Compliance Exceptions report.
+If you hold the right role (**Gate Pass Manager**, unless **Gate Pass Settings** names others), a draft gate pass with a blocking compliance check shows **Override Compliance**. Save the pass, press it and give a reason. Then submit the pass as usual - the guard can do that part.
+
+- The override covers the checks failing at that moment. If another check starts failing afterwards, the pass is blocked again.
+- Changing the source documents, party, items or quantities cancels the override. Other edits, such as remarks, keep it.
+- The check still shows as not passed. The pass appears in the Compliance Exceptions report with your name and reason.
 
 Use it when you have independently confirmed the document exists but the system cannot see it. Do not use it to release a genuinely non-compliant dispatch.
 
@@ -729,7 +747,7 @@ to make the app run.
 | **Dating** | How far back or forward a gate pass may be dated |
 | **Party & Items** | **Allowed Party Types**: the only party types the Party Type field offers, and any other is refused on save (leave it empty to allow all; the Default Party Type must be one of them); whether free-text items are permitted; *Hide Fully Gate-Passed Documents in the Picker* (on by default) leaves orders out of the Get Items From list once every line has been passed |
 | **Required Fields** | Which fields are compulsory — vehicle, driver, location, photo, and so on |
-| **Features** | Switches for returnable tracking, discrepancy, compliance, charges, weighbridge, batch/serial |
+| **Features** | Switches for returnable tracking, discrepancy, compliance, rate and amount, charges, weighbridge, batch/serial |
 | **Tracking ID** | An optional reference built from a template of `{{ party_code }}`, `{{ party }}`, `{{ reference_no }}`, `{{ vehicle_number }}`, `{{ posting_date }}` and `{{ direction }}` placeholders. Anything else is refused |
 | **Returnable** | Default return window, reminders, who gets escalations |
 | **Discrepancy** | Whether damage may be recorded after submission, and who may |
@@ -816,7 +834,7 @@ It should not be possible; the app locks the source document during validation. 
 Settings → Rules, find the code from the error message, set it to Warn or Ignore. If it should stay strict for most people, add a bypass role instead.
 
 **"Compliance says Provider Unavailable."**
-The check tried to verify the document and failed (for example GST Settings is incomplete, or the India Compliance data is not there yet). By default the app **fails closed** on purpose, so the vehicle is held. Settings → Compliance has a switch for this. Check that India Compliance is installed and GST Settings is configured, then press **Re-check**. A manager can override with a reason if you have confirmed the document exists another way. If India Compliance is not installed at all, these checks report *Not Applicable* and never block.
+The check could not run: a system error, incomplete GST Settings, or India Compliance data that is not there yet. It says nothing about the document itself, and the pass stays **Pending**, not Failed. By default the app **fails closed** on purpose, so the vehicle is held. Settings → Compliance has a switch for this. Check that India Compliance is installed and GST Settings is configured, then press **Re-check**. A manager can override with a reason if you have confirmed the document exists another way. If India Compliance is not installed at all, these checks report *Not Applicable* and never block.
 
 **"It says 'Different party' when I add a second order."**
 One gate pass covers one party. Put each supplier's orders on their own gate pass.

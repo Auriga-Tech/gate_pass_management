@@ -55,6 +55,7 @@ class GatePass(Document):
 	def validate(self):
 		self._check_amend_allowed()
 		self.derive_fields()
+		self._keep_compliance_override()
 		self._check_purpose()
 		self._check_party_links()
 		self.run_rules()
@@ -527,6 +528,28 @@ class GatePass(Document):
 		results = compliance.evaluate(self, self.source_config)
 		compliance.sync_to_gate_pass(self, results)
 
+	def _keep_compliance_override(self):
+		"""Only `override_compliance` grants an override, and it writes to the database.
+
+		So whatever a save brings in these fields is replaced by what is stored:
+		read-only on the form does not stop an API call. And the release was for
+		what the pass carried then, so a change to that cancels it.
+		"""
+		fields = ("compliance_override_by", "compliance_override_reason", "compliance_override_checks")
+		stored = self.get_doc_before_save()
+		for fieldname in fields:
+			self.set(fieldname, stored.get(fieldname) if stored else None)
+
+		if not self.compliance_override_by or what_is_carried(stored) == what_is_carried(self):
+			return
+		for fieldname in fields:
+			self.set(fieldname, None)
+		frappe.msgprint(
+			_("The compliance override was cancelled because what this pass carries has changed."),
+			indicator="orange",
+			alert=True,
+		)
+
 	# ---------------------------------------------------------------- status
 
 	def _derived_status(self) -> dict:
@@ -607,6 +630,22 @@ class GatePass(Document):
 # ===========================================================================
 # Shared computations — one definition, so the three call sites cannot drift.
 # ===========================================================================
+
+
+def what_is_carried(doc) -> tuple:
+	"""The documents, party, items and quantities a pass is for."""
+	lines = sorted(
+		(
+			row.source_doctype or "",
+			row.source_document or "",
+			row.source_row or "",
+			row.item_code or row.item_name or "",
+			flt(row.qty, 6),
+		)
+		for row in doc.items
+	)
+	header = ("source_type", "source_doctype", "source_document", "party_type", "party")
+	return tuple(doc.get(fieldname) or "" for fieldname in header), lines
 
 
 def allowed_party_types() -> list[str]:

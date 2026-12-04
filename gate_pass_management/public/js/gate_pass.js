@@ -112,10 +112,33 @@ frappe.ui.form.on("Gate Pass", {
 	// the record. Without this button the endpoint existed and nothing could
 	// reach it, so a blocked dispatch had no way forward at all.
 	add_override_button(frm) {
-		if (frm.is_new() || frm.doc.compliance_override_by) return;
-		if (!["Pending", "Failed"].includes(frm.doc.compliance_status)) return;
+		const released = frm.doc.compliance_override_by
+			? (frm.doc.compliance_override_checks || "").split("\n").filter(Boolean)
+			: [];
+		if (released.length) {
+			frm.set_intro(
+				__("Compliance released by {0}: {1}. Submit to send it through.", [
+					frappe.utils.escape_html(frappe.user.full_name(frm.doc.compliance_override_by)),
+					frappe.utils.escape_html(frm.doc.compliance_override_reason || ""),
+				]),
+				"orange"
+			);
+		}
+		if (frm.is_new() || !["Pending", "Failed"].includes(frm.doc.compliance_status)) return;
+
+		const blocking = (frm.doc.compliance_checks || []).filter(
+			(row) =>
+				["Pending", "Failed", "Provider Unavailable"].includes(row.status) &&
+				!released.includes(row.check_code)
+		);
+		if (!blocking.length) return;
 
 		frm.add_custom_button(__("Override Compliance"), () => {
+			// the release is for what is saved, and reloading would drop unsaved edits
+			if (frm.is_dirty()) {
+				frappe.msgprint(__("Save the gate pass first, then override."));
+				return;
+			}
 			frappe.prompt(
 				[
 					{

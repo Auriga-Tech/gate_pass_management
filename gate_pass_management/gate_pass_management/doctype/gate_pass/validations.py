@@ -647,6 +647,7 @@ def _compliance(doc, ctx):
 	runner.sync_to_gate_pass(doc, results)
 
 	by_code = {r.check_code: r for r in results}
+	released = _released_checks(doc)
 
 	for rule in config.get("compliance_rules") or []:
 		result = by_code.get(rule.check_code)
@@ -672,6 +673,14 @@ def _compliance(doc, ctx):
 
 		violated_message = _("{0}: {1}").format(frappe.bold(result.label), result.message)
 
+		# overridden by name, with a reason: said again, and let through
+		if rule.check_code in released:
+			note = _("{0} Released by {1}.").format(
+				violated_message, frappe.utils.get_fullname(doc.compliance_override_by)
+			)
+			ctx.warnings.append(_violation(code, "Warn", note))
+			continue
+
 		if rule.action == "Warn" and not _has_bypass(rule):
 			ctx.warnings.append(_violation(code, "Warn", violated_message, result.remediation))
 			continue
@@ -681,6 +690,13 @@ def _compliance(doc, ctx):
 			continue
 
 		ctx.violations.append(_violation(code, "Block", violated_message, result.remediation))
+
+
+def _released_checks(doc) -> set[str]:
+	"""The checks an override on this pass covers. See `api.gate_pass.override_compliance`."""
+	if not doc.compliance_override_by:
+		return set()
+	return set((doc.compliance_override_checks or "").splitlines())
 
 
 def _has_bypass(rule) -> bool:

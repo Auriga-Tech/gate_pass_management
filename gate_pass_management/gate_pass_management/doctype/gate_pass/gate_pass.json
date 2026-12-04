@@ -88,6 +88,7 @@
   "compliance_checked_on",
   "compliance_override_by",
   "compliance_override_reason",
+  "compliance_override_checks",
   "sb_discrepancy",
   "has_discrepancy",
   "total_shortage_qty",
@@ -632,6 +633,14 @@
    "no_copy": 1
   },
   {
+   "fieldname": "compliance_override_checks",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Checks Released",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "sb_discrepancy",
    "fieldtype": "Section Break",
    "label": "Discrepancy",
@@ -911,7 +920,7 @@
    "group": "Audit"
   }
  ],
- "modified": "2026-10-30 23:00:00.000000",
+ "modified": "2026-12-04 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Gate Pass Management",
  "name": "Gate Pass",
