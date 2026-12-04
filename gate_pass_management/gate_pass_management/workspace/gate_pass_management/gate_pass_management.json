@@ -5,7 +5,7 @@
    "label": "Gate Pass Volume"
   }
  ],
- "content": "[{\"id\": \"gp_quick_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Actions</b></span>\", \"col\": 12}}, {\"id\": \"gp_sc0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Gate Pass\", \"col\": 3}}, {\"id\": \"gp_sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"All Gate Passes\", \"col\": 3}}, {\"id\": \"gp_sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Receipts\", \"col\": 3}}, {\"id\": \"gp_sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Register\", \"col\": 3}}, {\"id\": \"gp_sp0\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>At the Gate Now</b></span>\", \"col\": 12}}, {\"id\": \"gp_cards\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Awaiting Receipt\", \"col\": 3}}, {\"id\": \"gp_cards2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Inside Now\", \"col\": 3}}, {\"id\": \"gp_cards3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Overdue Returns\", \"col\": 3}}, {\"id\": \"gp_cards4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Compliance Pending\", \"col\": 3}}, {\"id\": \"gp_sp1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_today_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"gp_cards5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"In Today\", \"col\": 3}}, {\"id\": \"gp_cards6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Out Today\", \"col\": 3}}, {\"id\": \"gp_cards7\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Open Drafts\", \"col\": 3}}, {\"id\": \"gp_cards8\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"With Discrepancy\", \"col\": 3}}, {\"id\": \"gp_sp2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_chart\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Gate Pass Volume\", \"col\": 12}}, {\"id\": \"gp_sp3\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_links_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports and Setup</b></span>\", \"col\": 12}}, {\"id\": \"gp_ops\", \"type\": \"card\", \"data\": {\"card_name\": \"Gate Operations\", \"col\": 4}}, {\"id\": \"gp_rec\", \"type\": \"card\", \"data\": {\"card_name\": \"Reconciliation\", \"col\": 4}}, {\"id\": \"gp_ovr\", \"type\": \"card\", \"data\": {\"card_name\": \"Oversight\", \"col\": 4}}, {\"id\": \"gp_setup\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}, {\"id\": \"gp_mast\", \"type\": \"card\", \"data\": {\"card_name\": \"Masters\", \"col\": 4}}]",
+ "content": "[{\"id\": \"gp_quick_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Actions</b></span>\", \"col\": 12}}, {\"id\": \"gp_sc0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Gate Pass\", \"col\": 3}}, {\"id\": \"gp_sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"All Gate Passes\", \"col\": 3}}, {\"id\": \"gp_sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Receipts\", \"col\": 3}}, {\"id\": \"gp_sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Dashboard\", \"col\": 3}}, {\"id\": \"gp_sp0\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>At the Gate Now</b></span>\", \"col\": 12}}, {\"id\": \"gp_cards\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Awaiting Receipt\", \"col\": 3}}, {\"id\": \"gp_cards2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Inside Now\", \"col\": 3}}, {\"id\": \"gp_cards3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Overdue Returns\", \"col\": 3}}, {\"id\": \"gp_cards4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Compliance Pending\", \"col\": 3}}, {\"id\": \"gp_sp1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_today_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"gp_cards5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"In Today\", \"col\": 3}}, {\"id\": \"gp_cards6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Out Today\", \"col\": 3}}, {\"id\": \"gp_cards7\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Open Drafts\", \"col\": 3}}, {\"id\": \"gp_cards8\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"With Discrepancy\", \"col\": 3}}, {\"id\": \"gp_sp2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_chart\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Gate Pass Volume\", \"col\": 12}}, {\"id\": \"gp_sp3\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gp_links_head\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports and Setup</b></span>\", \"col\": 12}}, {\"id\": \"gp_ops\", \"type\": \"card\", \"data\": {\"card_name\": \"Gate Operations\", \"col\": 4}}, {\"id\": \"gp_rec\", \"type\": \"card\", \"data\": {\"card_name\": \"Reconciliation\", \"col\": 4}}, {\"id\": \"gp_ovr\", \"type\": \"card\", \"data\": {\"card_name\": \"Oversight\", \"col\": 4}}, {\"id\": \"gp_setup\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}, {\"id\": \"gp_mast\", \"type\": \"card\", \"data\": {\"card_name\": \"Masters\", \"col\": 4}}]",
  "creation": "2026-08-06 10:00:00.000000",
  "docstatus": 0,
  "doctype": "Workspace",
@@ -289,7 +289,7 @@
    "description": ""
   }
  ],
- "modified": "2026-12-01 18:45:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Gate Pass Management",
  "name": "Gate Pass Management",
@@ -355,10 +355,10 @@
    "type": "Report"
   },
   {
-   "color": "Grey",
-   "label": "Register",
-   "link_to": "Gate Pass Register",
-   "type": "Report"
+   "color": "Blue",
+   "label": "Dashboard",
+   "link_to": "gate-pass-dashboard",
+   "type": "Page"
   }
  ],
  "title": "Gate Pass Management",

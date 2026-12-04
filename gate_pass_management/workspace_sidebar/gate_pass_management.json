@@ -21,6 +21,18 @@
   {
    "child": 0,
    "collapsible": 1,
+   "icon": "chart-column",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Dashboard",
+   "link_to": "gate-pass-dashboard",
+   "link_type": "Page",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
    "icon": "truck",
    "indent": 0,
    "keep_closed": 0,
@@ -45,11 +57,22 @@
   {
    "child": 0,
    "collapsible": 1,
+   "icon": "undo-2",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Pending Returnables",
+   "link_to": "Pending Returnable Gate Passes",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
    "icon": "sheet",
    "indent": 1,
    "keep_closed": 1,
    "label": "Reports",
-   "link_type": "DocType",
    "show_arrow": 0,
    "type": "Section Break"
   },
@@ -85,18 +108,6 @@
    "keep_closed": 0,
    "label": "Discrepancy Register",
    "link_to": "Discrepancy Register",
-   "link_type": "Report",
-   "show_arrow": 0,
-   "type": "Link"
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "icon": "",
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Pending Returnables",
-   "link_to": "Pending Returnable Gate Passes",
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link"
@@ -156,7 +167,6 @@
    "indent": 1,
    "keep_closed": 1,
    "label": "Masters",
-   "link_type": "DocType",
    "show_arrow": 0,
    "type": "Section Break"
   },
@@ -209,25 +219,12 @@
    "type": "Link"
   },
   {
-   "child": 1,
-   "collapsible": 1,
-   "icon": "",
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Source Flows",
-   "link_to": "Gate Pass Source",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link"
-  },
-  {
    "child": 0,
    "collapsible": 1,
-   "icon": "settings",
+   "icon": "wrench",
    "indent": 1,
    "keep_closed": 1,
    "label": "Setup",
-   "link_type": "DocType",
    "show_arrow": 0,
    "type": "Section Break"
   },
@@ -237,8 +234,8 @@
    "icon": "",
    "indent": 0,
    "keep_closed": 0,
-   "label": "Settings",
-   "link_to": "Gate Pass Settings",
+   "label": "Source Flows",
+   "link_to": "Gate Pass Source",
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link"
@@ -254,9 +251,21 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "settings",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Settings",
+   "link_to": "Gate Pass Settings",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
   }
  ],
- "modified": "2026-12-01 18:45:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Gate Pass Management",
  "name": "Gate Pass Management",
