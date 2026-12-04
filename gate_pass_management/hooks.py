@@ -24,6 +24,14 @@ add_to_apps_screen = [
 	}
 ]
 
+# Entries belonging to a feature switched off in Gate Pass Settings are left out
+# of the menu and of this app's workspace. See utils.features.
+extend_bootinfo = ["gate_pass_management.utils.features.extend_bootinfo"]
+
+override_whitelisted_methods = {
+	"frappe.desk.desktop.get_desktop_page": "gate_pass_management.utils.features.get_desktop_page",
+}
+
 # ---------------------------------------------------------------------------
 # Assets
 # ---------------------------------------------------------------------------
