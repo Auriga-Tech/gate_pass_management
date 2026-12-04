@@ -224,6 +224,8 @@ class TestHooksResolve(FrappeTestCase):
 			"after_install",
 			"after_migrate",
 			"before_uninstall",
+			"extend_bootinfo",
+			"override_whitelisted_methods",
 		):
 			value = frappe.get_hooks(hook)
 			stack = [value]

@@ -359,7 +359,7 @@ Open **Gate Pass Management → Dashboard**.
 - **Selected Period** counts by Posting Date, the last 30 days unless you change it: passes in and out, passes with a discrepancy, compliance exceptions and cancelled passes.
 - Click any number, bar or slice to see the gate passes behind it. **Export Excel** appears if your role may export gate passes.
 - Value is quantity × the rate on the pass. It is not converted between currencies.
-- Cards and tables for returnables, discrepancies and compliance appear only while that feature is on in **Gate Pass Settings**. Values appear only when **Show Rate and Amount** is on.
+- Cards, tables, menu entries and workspace links for returnables, discrepancies and compliance appear only while that feature is on in **Gate Pass Settings**. Reload the page after changing a switch. Values appear only when **Show Rate and Amount** is on.
 
 ## What to watch daily
 
