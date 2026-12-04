@@ -134,6 +134,14 @@ Row-level visibility can additionally be restricted by source flow, location, ga
 
 ---
 
+## Dashboard
+
+**Gate Pass Dashboard** (second entry in the menu) shows what is open right now (awaiting receipt, inside or at gate, returnables out, overdue returns, drafts) and what happened in a chosen period by Posting Date (passes in and out, discrepancies, compliance exceptions, cancellations), with charts and summaries by location and party. Every figure opens the passes behind it.
+
+Its figures are defined as the number cards and reports define them. Values are quantity × the rate carried on the pass, shown in the company currency without conversion.
+
+---
+
 ## Reports
 
 | Report | What it answers |

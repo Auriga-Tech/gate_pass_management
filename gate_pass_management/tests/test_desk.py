@@ -31,6 +31,11 @@ def sidebar():
 	return read("workspace_sidebar", "gate_pass_management.json")
 
 
+def module_sidebar():
+	"""The same menu as the document newer Frappe 16 releases import."""
+	return read("gate_pass_management", "sidebar", "gate_pass_management", "gate_pass_management.json")
+
+
 def workspace():
 	return read("gate_pass_management", "workspace", "gate_pass_management", "gate_pass_management.json")
 
@@ -108,9 +113,30 @@ class TestTheSidebar(FrappeTestCase):
 		first = self.links()[0]
 		self.assertEqual((first["link_type"], first["link_to"]), ("Workspace", TITLE))
 
+	def test_both_files_hold_the_same_menu(self):
+		"""Earlier 16 releases import one file and newer ones the other."""
+
+		def shape(doc):
+			keys = ("type", "label", "link_type", "link_to", "icon", "child", "indent", "keep_closed")
+			return [
+				tuple(i.get(k) for k in keys if i["type"] == "Link" or k not in ("link_type", "link_to"))
+				for i in doc["items"]
+			]
+
+		self.assertEqual(shape(module_sidebar()), shape(sidebar()))
+		self.assertEqual(
+			(module_sidebar()["title"], module_sidebar()["module"], module_sidebar()["app"]),
+			(TITLE, TITLE, "gate_pass_management"),
+		)
+
+	def test_the_dashboard_follows_home(self):
+		second = self.links()[1]
+		self.assertEqual((second["link_type"], second["link_to"]), ("Page", "gate-pass-dashboard"))
+
 	def test_the_site_has_the_shipped_sidebar(self):
-		stored = frappe.get_doc("Workspace Sidebar", TITLE)
-		self.assertEqual(stored.app, "gate_pass_management")
+		doctype = "Sidebar" if frappe.db.table_exists("Sidebar") else "Workspace Sidebar"
+		stored = frappe.get_doc(doctype, TITLE)
+		self.assertEqual((stored.app, stored.standard), ("gate_pass_management", 1))
 		self.assertEqual([i.label for i in stored.items], [i["label"] for i in sidebar()["items"]])
 
 
@@ -145,4 +171,9 @@ class TestTheWorkspace(FrappeTestCase):
 				self.assertTrue(frappe.db.exists(shortcut["type"], shortcut["link_to"]))
 
 	def test_the_page_belongs_to_the_app(self):
-		self.assertEqual(frappe.db.get_value("Workspace", TITLE, "app"), "gate_pass_management")
+		"""Newer 16 releases read the app from the module, not from the workspace."""
+		if frappe.get_meta("Workspace").has_field("app"):
+			app = frappe.db.get_value("Workspace", TITLE, "app")
+		else:
+			app = frappe.db.get_value("Module Def", frappe.db.get_value("Workspace", TITLE, "module"), "app_name")
+		self.assertEqual(app, "gate_pass_management")

@@ -351,6 +351,15 @@ By default, a gate pass cannot be cancelled while a submitted receipt is linked 
 
 # Part 3 — For managers
 
+## The dashboard
+
+Open **Gate Pass Management → Dashboard**.
+
+- **Right Now** counts every open pass whatever its date: awaiting receipt, inside or at gate, returnables out, overdue returns and open drafts.
+- **Selected Period** counts by Posting Date, the last 30 days unless you change it: passes in and out, passes with a discrepancy, compliance exceptions and cancelled passes.
+- Click any number, bar or slice to see the gate passes behind it. **Export Excel** appears if your role may export gate passes.
+- Value is quantity × the rate on the pass. It is not converted between currencies.
+
 ## What to watch daily
 
 | Report | What it tells you |
