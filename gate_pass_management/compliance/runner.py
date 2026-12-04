@@ -10,7 +10,6 @@ from gate_pass_management.compliance.base import (
 	NOT_APPLICABLE,
 	NOT_REQUIRED,
 	PENDING,
-	PROVIDER_UNAVAILABLE,
 	ComplianceResult,
 	get_providers,
 )
@@ -143,8 +142,8 @@ def _populate_fields(gate_pass, results: list[ComplianceResult]):
 def roll_up(results: list[ComplianceResult]) -> str:
 	if not results:
 		return "Not Applicable"
-	if any(r.status == PROVIDER_UNAVAILABLE for r in results):
-		return "Failed"
+	# A check that could not run leaves the pass Pending, not Failed: nothing has
+	# been found wrong with the document. It still does not count as passed.
 	if all(r.status == NOT_APPLICABLE for r in results):
 		return "Not Applicable"
 	if any(not r.passed for r in results):

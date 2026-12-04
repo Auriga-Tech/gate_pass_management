@@ -148,7 +148,10 @@ class ComplianceProvider:
 				check_code=check_code,
 				status=PROVIDER_UNAVAILABLE,
 				label=label,
-				message=_("{0} could not be verified.").format(label),
+				message=_(
+					"{0} could not be checked because of a system error. "
+					"This says nothing about the document itself."
+				).format(label),
 				remediation=_("Retry, or ask a Gate Pass Manager to override. Reference: {0}").format(
 					trace_id
 				),

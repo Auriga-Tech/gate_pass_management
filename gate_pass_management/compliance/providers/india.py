@@ -8,9 +8,10 @@ calling the GSTN, so a gate check costs nothing and works offline:
     Purchase Invoice.ewaybill
     Purchase Receipt.ewaybill
 
-Thresholds come from `GST Settings` and `State Wise E Waybill Threshold`. The
-statutory limit is never hard-coded here — it changes, it varies by state, and
-`india_compliance` already tracks it.
+The E-Way Bill threshold is worked out by `india_compliance` itself, from GST
+Settings: one national amount (`e_waybill_threshold`), and a table of amounts for
+movement within a state (`e_waybill_threshold_for_intrastate`). The statutory
+limit is never hard-coded here — it changes and it varies by state.
 
 Self-disables when `india_compliance` is not installed: every check reports Not
 Applicable and the compliance section stays hidden. No hard dependency.
@@ -163,19 +164,29 @@ class IndiaComplianceProvider(ComplianceProvider):
 			)
 
 		ewaybill = (source_doc.get(EWAYBILL_DOCTYPES[doctype]) or "").strip()
-		value = flt(source_doc.get("base_grand_total") or source_doc.get("grand_total"))
-		threshold = self._e_waybill_threshold(source_doc)
+		# a return carries a negative total, but the goods on the vehicle are no less
+		value = abs(flt(source_doc.get("base_grand_total") or source_doc.get("grand_total")))
 
+		# decided before the threshold: a bill that exists passes whatever the limit is
 		if ewaybill:
 			return ComplianceResult(
 				CHECK_E_WAY_BILL, GENERATED, label=label, document_no=ewaybill,
 				message=_("E-Way Bill generated."),
-				document_value=value, threshold_amount=threshold,
+				document_value=value,
 				detail_url=self._url(source_doc),
 				populates="eway_bill_no",
 			)
 
-		if threshold and value < threshold:
+		threshold = self._e_waybill_threshold(source_doc, gst_settings)
+
+		if threshold is None:
+			return ComplianceResult(
+				CHECK_E_WAY_BILL, NOT_REQUIRED, label=label,
+				message=_("E-Way Bill is not required for movement within this state."),
+				document_value=value,
+			)
+
+		if value < threshold:
 			return ComplianceResult(
 				CHECK_E_WAY_BILL, NOT_REQUIRED, label=label,
 				message=_("Value {0} is below the E-Way Bill threshold {1}.").format(
@@ -201,36 +212,20 @@ class IndiaComplianceProvider(ComplianceProvider):
 		except Exception:
 			return None
 
-	def _e_waybill_threshold(self, source_doc) -> float:
-		"""Threshold for the supplying state, from india_compliance's own master.
+	def _e_waybill_threshold(self, source_doc, gst_settings) -> float | None:
+		"""The value from which this document needs an E-Way Bill.
 
-		Never hard-coded: the limit changes and varies by state.
+		india_compliance's own function rather than a copy of its rule: the national
+		amount for supply between states, the state's amount within one. None means
+		that state requires no E-Way Bill for movement within it.
+
+		If a later release moves the function this raises, and the check reports
+		that it could not be verified. It does not guess an amount.
 		"""
-		settings = self._gst_settings()
-		if not settings:
-			return 0.0
+		from india_compliance.gst_india.utils.e_waybill import _get_e_waybill_threshold
 
-		state = None
-		for fieldname in ("company_gstin", "billing_address_gstin"):
-			gstin = source_doc.get(fieldname)
-			if gstin:
-				try:
-					state = frappe.db.get_value("GSTIN", gstin, "gstin_state") or None
-				except Exception:
-					state = None
-				if state:
-					break
-
-		rows = settings.get("e_waybill_threshold") or []
-		if rows:
-			for row in rows:
-				if state and row.get("state") == state:
-					return flt(row.get("threshold"))
-			for row in rows:
-				if not row.get("state"):
-					return flt(row.get("threshold"))
-
-		return flt(settings.get("e_waybill_threshold_amount") or 0)
+		threshold = _get_e_waybill_threshold(source_doc, gst_settings)
+		return None if threshold is None else flt(threshold)
 
 	def _contact(self, source_doc, action: str) -> str:
 		owner = source_doc.get("owner")

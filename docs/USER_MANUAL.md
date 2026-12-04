@@ -830,7 +830,7 @@ It should not be possible; the app locks the source document during validation. 
 Settings → Rules, find the code from the error message, set it to Warn or Ignore. If it should stay strict for most people, add a bypass role instead.
 
 **"Compliance says Provider Unavailable."**
-The check tried to verify the document and failed (for example GST Settings is incomplete, or the India Compliance data is not there yet). By default the app **fails closed** on purpose, so the vehicle is held. Settings → Compliance has a switch for this. Check that India Compliance is installed and GST Settings is configured, then press **Re-check**. A manager can override with a reason if you have confirmed the document exists another way. If India Compliance is not installed at all, these checks report *Not Applicable* and never block.
+The check could not run: a system error, incomplete GST Settings, or India Compliance data that is not there yet. It says nothing about the document itself, and the pass stays **Pending**, not Failed. By default the app **fails closed** on purpose, so the vehicle is held. Settings → Compliance has a switch for this. Check that India Compliance is installed and GST Settings is configured, then press **Re-check**. A manager can override with a reason if you have confirmed the document exists another way. If India Compliance is not installed at all, these checks report *Not Applicable* and never block.
 
 **"It says 'Different party' when I add a second order."**
 One gate pass covers one party. Put each supplier's orders on their own gate pass.
