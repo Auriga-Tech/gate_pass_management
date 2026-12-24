@@ -88,6 +88,8 @@ class GatePass(Document):
 
 	def before_submit(self):
 		self._stamp_timestamps()
+		# The gate time is now set, and the processed quantity reads it.
+		self._compute_totals()
 		self.enforcement_mode = frappe.get_cached_value(
 			"Gate Pass Settings", None, "enforcement_preset"
 		)
@@ -101,6 +103,7 @@ class GatePass(Document):
 		if self.direction == "Out" and self.is_returnable:
 			self.db_set("return_status", derive_return_status(self), update_modified=False)
 		self._sync_returnable_origin()
+		self._stamp_source_documents()
 		self._create_auto_target()
 
 		from gatepass_management.utils import notify
@@ -114,8 +117,10 @@ class GatePass(Document):
 		self.flags.ignore_links = True
 		# Frappe has already written the row, so assigning would leave the old status stored.
 		self.db_set("status", "Cancelled", update_modified=False)
-		self._log("Cancelled")
+		unlinked = self.flags.unlinked_targets
+		self._log("Cancelled", message=_("Unlinked from {0}.").format(", ".join(unlinked)) if unlinked else "")
 		self._sync_returnable_origin()
+		self._clear_source_documents()
 
 	def on_update_after_submit(self):
 		self._compute_totals()
@@ -424,7 +429,8 @@ class GatePass(Document):
 			self.total_shortage_qty or self.total_damaged_qty or self.total_rejected_qty
 		) else 0
 
-		self.processed_qty = sum(flt(r.qty) for r in self.references if r.link_type == "Target")
+		made = sum(flt(r.qty) for r in self.references if r.link_type == "Target")
+		self.processed_qty = processed_qty_of(self, made)
 		self.per_processed = compute_per_processed(self.processed_qty, self.total_accepted_qty)
 
 	def _compute_weights(self):
@@ -544,7 +550,48 @@ class GatePass(Document):
 
 			cascade_cancel(self, submitted)
 
-		# "Allow and Unlink" falls through; targets.guards clears the link.
+		if policy == "Allow and Unlink":
+			self._unlink_targets(submitted)
+
+	def _source_documents(self) -> list[tuple[str, str]]:
+		"""The documents this pass was made from, once each. Another pass is not one of them."""
+		found = {(self.source_doctype, self.source_document)}
+		found.update((r.source_doctype, r.source_document) for r in self.items)
+		return [
+			(dt, name)
+			for dt, name in found
+			if dt and name and dt != self.doctype and frappe.get_meta(dt).has_field("gate_pass")
+		]
+
+	def _stamp_source_documents(self):
+		"""Save this pass number on each source document, so the document shows its pass.
+
+		A document keeps the first pass that is still submitted. A later pass for the rest of its
+		quantity does not replace it.
+		"""
+		for doctype, name in self._source_documents():
+			current = frappe.db.get_value(doctype, name, "gate_pass")
+			if current and current != self.name and frappe.db.get_value("Gate Pass", current, "docstatus") == 1:
+				continue
+			frappe.db.set_value(doctype, name, "gate_pass", self.name, update_modified=False)
+
+	def _clear_source_documents(self):
+		"""Take this pass off its source documents when it is cancelled."""
+		for doctype, name in self._source_documents():
+			if frappe.db.get_value(doctype, name, "gate_pass") == self.name:
+				frappe.db.set_value(doctype, name, "gate_pass", None, update_modified=False)
+
+	def _unlink_targets(self, targets):
+		"""Clear the Gate Pass link on each submitted target, so none points at a cancelled pass.
+
+		The targets stay submitted. Their rows on this pass stay too, as the record of what was made.
+		"""
+		for ref in targets:
+			if frappe.get_meta(ref.reference_doctype).has_field("gate_pass"):
+				frappe.db.set_value(
+					ref.reference_doctype, ref.reference_name, "gate_pass", None, update_modified=False
+				)
+		self.flags.unlinked_targets = [f"{r.reference_doctype} {r.reference_name}" for r in targets]
 
 	def _is_submitted(self, reference) -> bool:
 		if not reference.reference_doctype or not reference.reference_name:
@@ -581,6 +628,18 @@ class GatePass(Document):
 # ===========================================================================
 # Shared computations — one definition, so the three call sites cannot drift.
 # ===========================================================================
+
+
+def processed_qty_of(doc, made_qty) -> float:
+	"""The quantity to show as processed.
+
+	`made_qty` is what the documents made from this pass cover. A pass whose source makes no
+	document has nothing to wait for. Its goods are processed once they pass the gate.
+	"""
+	if doc.docstatus != 1 or not doc.source_type or _source_makes_target(doc):
+		return made_qty
+	passed = doc.entry_datetime if doc.direction == "In" else doc.exit_datetime
+	return flt(doc.total_accepted_qty) if passed else made_qty
 
 
 def compute_per_processed(processed_qty, accepted_qty) -> float:
@@ -634,6 +693,21 @@ def derive_return_status(doc) -> str:
 	return "Pending"
 
 
+def _source_makes_target(doc) -> bool:
+	"""True when the pass source makes a document from this pass, such as a Purchase Receipt.
+
+	A pass made from a Delivery Note or a Stock Entry has no such document. The source is the document.
+	"""
+	return bool(frappe.get_cached_value("Gate Pass Source", doc.source_type, "target_doctype"))
+
+
+def _waits_for_target(doc) -> bool:
+	"""True when the source makes a document from this pass and that document is not all made."""
+	if not (doc.source_type and flt(doc.total_accepted_qty) and flt(doc.per_processed) < 100):
+		return False
+	return _source_makes_target(doc)
+
+
 def derive_status(doc) -> str:
 	if doc.docstatus == 2:
 		return "Cancelled"
@@ -645,6 +719,8 @@ def derive_status(doc) -> str:
 			return "At Gate"
 		if flt(doc.per_processed) >= 100:
 			return "Completed"
+		if doc.source_type and not _source_makes_target(doc):
+			return "Completed"
 		if flt(doc.per_processed) > 0:
 			return "Partially Processed"
 		return "Inside"
@@ -654,7 +730,7 @@ def derive_status(doc) -> str:
 		return "At Gate"
 
 	if not doc.is_returnable:
-		if doc.source_type and flt(doc.total_accepted_qty) and flt(doc.per_processed) < 100:
+		if _waits_for_target(doc):
 			return "Partially Processed" if flt(doc.per_processed) > 0 else "Inside"
 		return "Completed"
 

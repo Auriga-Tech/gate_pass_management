@@ -305,17 +305,21 @@ def _party_and_source(doc, ctx):
 # ------------------------------------------------------------------ items
 
 
+def over_allowance_pct(config) -> float:
+	"""The over-receipt tolerance. It always comes from Stock Settings, as in ERPNext.
+
+	Only a flow that sets its own allowance on the Gate Pass Source replaces it.
+	"""
+	if config and config.over_qty_allowance_pct:
+		return flt(config.over_qty_allowance_pct)
+	return flt(frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance") or 0)
+
+
 def _items(doc, ctx):
 	config = ctx.source_config
 	allow_zero = bool(config and config.allow_zero_qty_rows)
-	tolerance = flt(ctx.threshold("QTY-ROW-PENDING", 0))
+	tolerance = over_allowance_pct(config)
 	allow_over = bool(config and config.allow_over_qty)
-	if config and config.over_qty_allowance_pct:
-		tolerance = flt(config.over_qty_allowance_pct)
-	elif not tolerance:
-		tolerance = flt(
-			frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance") or 0
-		)
 
 	seen_rows: dict[str, int] = {}
 
@@ -593,13 +597,7 @@ def _ledger(doc, ctx, lock: bool = True):
 	if config and config.allow_over_qty:
 		return
 
-	tolerance = flt(config.over_qty_allowance_pct) if config and config.over_qty_allowance_pct else flt(
-		ctx.threshold("QTY-LEDGER", 0)
-	)
-	if not tolerance:
-		tolerance = flt(
-			frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance") or 0
-		)
+	tolerance = over_allowance_pct(config)
 
 	if lock:
 		consumed = ledger.consumed_qty_for_update(

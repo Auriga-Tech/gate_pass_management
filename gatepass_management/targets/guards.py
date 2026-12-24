@@ -276,7 +276,13 @@ def _check_total_quantity(doc, ctx):
 
 
 def on_submit_target(doc, method=None):
-	if not guards.is_active(doc) or not doc.get("gate_pass"):
+	if not guards.is_active(doc):
+		return
+	from gatepass_management.targets.auto_link import link_to_open_passes
+
+	for gate_pass in link_to_open_passes(doc):
+		_sync_gate_pass(gate_pass)
+	if not doc.get("gate_pass"):
 		return
 	_sync_gate_pass(doc.gate_pass)
 	log_event(
@@ -287,31 +293,62 @@ def on_submit_target(doc, method=None):
 
 
 def on_cancel_target(doc, method=None):
-	if not doc.meta.has_field("gate_pass") or not doc.get("gate_pass"):
+	passes = _passes_counting(doc)
+	if not passes:
 		return
 	# Release the quantity so the gate pass can be processed again.
-	_remove_references(doc)
-	_sync_gate_pass(doc.gate_pass)
-	log_event(
-		gate_pass=doc.gate_pass, event="Target Cancelled",
-		reference_doctype=doc.doctype, reference_name=doc.name,
-	)
+	for gate_pass in passes:
+		_remove_references(doc, gate_pass)
+		_sync_gate_pass(gate_pass)
+		log_event(
+			gate_pass=gate_pass, event="Target Cancelled",
+			reference_doctype=doc.doctype, reference_name=doc.name,
+		)
 	_ignore_gate_pass_link(doc)
+
+
+def _passes_counting(doc) -> list[str]:
+	"""Every pass that holds a Target link to this document."""
+	return frappe.get_all(
+		"Gate Pass Reference",
+		filters={"reference_doctype": doc.doctype, "reference_name": doc.name, "link_type": "Target"},
+		pluck="parent",
+		distinct=True,
+	)
+
+
+def _is_target_of_its_pass(doc) -> bool:
+	"""False for a source document that only carries the pass number, such as a dispatched Delivery Note."""
+	if not doc.meta.has_field("gate_pass") or not doc.get("gate_pass"):
+		return False
+	return bool(
+		frappe.db.exists(
+			"Gate Pass Reference",
+			{
+				"parent": doc.gate_pass,
+				"reference_doctype": doc.doctype,
+				"reference_name": doc.name,
+				"link_type": "Target",
+			},
+		)
+	)
 
 
 def on_trash_target(doc, method=None):
-	if not doc.meta.has_field("gate_pass") or not doc.get("gate_pass"):
+	passes = _passes_counting(doc)
+	if not passes:
 		return
-	_remove_references(doc)
-	_sync_gate_pass(doc.gate_pass)
+	for gate_pass in passes:
+		_remove_references(doc, gate_pass)
+		_sync_gate_pass(gate_pass)
 	_ignore_gate_pass_link(doc)
 
 
-def _remove_references(doc):
+def _remove_references(doc, gate_pass: str | None = None):
 	rows = frappe.get_all(
 		"Gate Pass Reference",
 		filters={
-			"parent": doc.gate_pass,
+			"parent": gate_pass or doc.gate_pass,
 			"reference_doctype": doc.doctype,
 			"reference_name": doc.name,
 		},
@@ -325,6 +362,7 @@ def _sync_gate_pass(gate_pass: str):
 	from gatepass_management.gate_pass_management.doctype.gate_pass.gate_pass import (
 		compute_per_processed,
 		derive_status,
+		processed_qty_of,
 	)
 
 	gp = frappe.get_doc("Gate Pass", gate_pass)
@@ -336,6 +374,7 @@ def _sync_gate_pass(gate_pass: str):
 			continue
 		total += flt(ref.qty)
 
+	total = processed_qty_of(gp, total)
 	gp.db_set("processed_qty", total, update_modified=False)
 	gp.db_set(
 		"per_processed",

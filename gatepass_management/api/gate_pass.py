@@ -117,6 +117,8 @@ def _add_source(gp, config, source_name: str, selected: set):
 		frappe.throw(
 			_("{0} {1} must be submitted first.").format(_(config.source_doctype), source_name)
 		)
+	_check_flow_filters(config, source_name)
+	_check_not_made_from_a_pass(config, source_name)
 
 	pending = ledger.pending_qty(config.source_doctype, source_name, config)
 	if not pending or not any(v["pending"] > 0 for v in pending.values()):
@@ -217,6 +219,34 @@ def _add_source(gp, config, source_name: str, selected: set):
 	_apply_header_map(config, source_doc, gp)
 
 
+def _check_flow_filters(config, source_name: str):
+	"""The flow only draws from documents its source filters allow.
+
+	The picker applies the filters in the browser. This is the server's own check, so a call that
+	skips the picker meets the same rule.
+	"""
+	filters = _flow_filters(config)
+	if filters and not frappe.db.exists(config.source_doctype, {**filters, "name": source_name}):
+		frappe.throw(
+			_("{0} {1} is not a document that the flow {2} can use.").format(
+				_(config.source_doctype), source_name, frappe.bold(config.name)
+			),
+			title=_("Wrong document for this flow"),
+		)
+
+
+def _flow_filters(config) -> dict:
+	"""The configured filters that name a real field. They are typed in by hand, so a bad one narrows nothing."""
+	try:
+		configured = json.loads(config.source_filters or "{}")
+	except ValueError:
+		return {}
+	if not isinstance(configured, dict):
+		return {}
+	meta = frappe.get_meta(config.source_doctype)
+	return {k: v for k, v in configured.items() if k in ("name", "docstatus") or meta.has_field(k)}
+
+
 def _apply_header_map(config, source_doc, gp):
 	for row in config.get("field_map") or []:
 		if row.level != "Header":
@@ -224,6 +254,22 @@ def _apply_header_map(config, source_doc, gp):
 		value = source_doc.get(row.source_field) or row.default_value
 		if value and gp.meta.has_field(row.target_field):
 			gp.set(row.target_field, value)
+
+
+def _check_not_made_from_a_pass(config, source_name: str):
+	"""A document that a pass created already went through the gate with that pass."""
+	parent = frappe.db.get_value(
+		"Gate Pass Reference",
+		{"link_type": "Target", "reference_doctype": config.source_doctype, "reference_name": source_name},
+		"parent",
+	)
+	if parent:
+		frappe.throw(
+			_("{0} {1} was made from Gate Pass {2}, so it has already passed the gate.").format(
+				_(config.source_doctype), source_name, frappe.bold(parent)
+			),
+			title=_("Already passed"),
+		)
 
 
 def _throw_already_passed(config, source_name):

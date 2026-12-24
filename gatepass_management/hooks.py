@@ -16,11 +16,6 @@ app_include_css = "gatepass_management.bundle.css"
 
 doctype_js = {
 	"Gate Pass": "public/js/gate_pass.js",
-	"Purchase Order": "public/js/source_forms/purchase_order.js",
-	"Subcontracting Order": "public/js/source_forms/subcontracting_order.js",
-	"Stock Entry": "public/js/source_forms/stock_entry.js",
-	"Delivery Note": "public/js/source_forms/delivery_note.js",
-	"Sales Invoice": "public/js/source_forms/sales_invoice.js",
 	"Purchase Receipt": "public/js/target_forms/purchase_receipt.js",
 	"Subcontracting Receipt": "public/js/target_forms/subcontracting_receipt.js",
 }

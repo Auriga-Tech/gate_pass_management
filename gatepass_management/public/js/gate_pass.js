@@ -6,6 +6,11 @@
 
 frappe.ui.form.on("Gate Pass", {
 	setup(frm) {
+		// These documents carry the pass number. Cancelling a pass must never offer to cancel them.
+		frm.ignore_doctypes_on_cancel_all = [
+			"Delivery Note", "Sales Invoice", "Purchase Invoice", "Purchase Receipt",
+			"Subcontracting Receipt", "Stock Entry",
+		];
 		frm.set_query("gate", () => ({ filters: { is_active: 1, location: frm.doc.location || undefined } }));
 		frm.set_query("location", () => ({ filters: { is_active: 1 } }));
 		frm.set_query("transporter", () => ({ filters: { is_transporter: 1 } }));

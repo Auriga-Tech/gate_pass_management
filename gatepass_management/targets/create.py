@@ -94,7 +94,8 @@ def create_target(gate_pass: str, target_doctype: str | None = None, raise_on_er
 			)
 			log_event(
 				gate_pass=gate_pass, event="Target Creation Failed",
-				message=str(exc)[:500], reference_doctype=target_doctype,
+				# source_document names a source document, so link it by the source doctype.
+				message=str(exc)[:500], reference_doctype=config.source_doctype,
 				reference_name=source_document, trace_id=trace_id,
 			)
 			if raise_on_error:
@@ -357,8 +358,10 @@ def _refresh_processed(gp):
 	from gatepass_management.gate_pass_management.doctype.gate_pass.gate_pass import (
 		compute_per_processed,
 		derive_status,
+		processed_qty_of,
 	)
 
+	total = processed_qty_of(gp, total)
 	gp.db_set("processed_qty", total, update_modified=False)
 	gp.db_set(
 		"per_processed",
