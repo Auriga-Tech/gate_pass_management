@@ -134,7 +134,8 @@ frappe.ui.form.on("Gate Pass", {
 		).then(({ message }) => {
 			if (!message || !message.target_doctype) return;
 			if (!["Manual Button", "From Target Form"].includes(message.target_creation_mode)) return;
-			if (flt(frm.doc.per_processed) >= 100) return;
+			// Always shown. The server checks the live documents, so a stale percentage
+			// cannot hide the button, and a draft or submitted receipt is reported by name.
 
 			frm.add_custom_button(__("Create {0}", [__(message.target_doctype)]), () => {
 				frappe.call({

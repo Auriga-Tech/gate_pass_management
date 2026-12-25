@@ -41,40 +41,51 @@ before_uninstall = "gatepass_management.setup.install.before_uninstall"
 doc_events = {
 	"Purchase Receipt": {
 		"validate": "gatepass_management.targets.guards.validate_target",
+		"on_update": "gatepass_management.targets.guards.on_update_target",
 		"before_submit": "gatepass_management.targets.guards.before_submit_target",
 		"on_submit": "gatepass_management.targets.guards.on_submit_target",
 		"on_cancel": "gatepass_management.targets.guards.on_cancel_target",
+		# A discarded draft runs on_discard, not on_cancel. Release its pass the same way.
+		"on_discard": "gatepass_management.targets.guards.on_cancel_target",
 		"on_trash": "gatepass_management.targets.guards.on_trash_target",
 	},
 	"Subcontracting Receipt": {
 		"validate": "gatepass_management.targets.guards.validate_target",
+		"on_update": "gatepass_management.targets.guards.on_update_target",
 		"before_submit": "gatepass_management.targets.guards.before_submit_target",
 		"on_submit": "gatepass_management.targets.guards.on_submit_target",
 		"on_cancel": "gatepass_management.targets.guards.on_cancel_target",
+		"on_discard": "gatepass_management.targets.guards.on_cancel_target",
 		"on_trash": "gatepass_management.targets.guards.on_trash_target",
 	},
 	"Stock Entry": {
 		"validate": "gatepass_management.targets.guards.validate_target",
+		"on_update": "gatepass_management.targets.guards.on_update_target",
 		"before_submit": "gatepass_management.targets.guards.before_submit_target",
 		"on_submit": [
 			"gatepass_management.targets.guards.on_submit_target",
 			"gatepass_management.sources.automation.auto_create_draft",
 		],
 		"on_cancel": "gatepass_management.targets.guards.on_cancel_target",
+		"on_discard": "gatepass_management.targets.guards.on_cancel_target",
 		"on_trash": "gatepass_management.targets.guards.on_trash_target",
 	},
 	"Delivery Note": {
 		"validate": "gatepass_management.targets.guards.validate_target",
+		"on_update": "gatepass_management.targets.guards.on_update_target",
 		"before_submit": "gatepass_management.targets.guards.before_submit_target",
 		"on_submit": "gatepass_management.targets.guards.on_submit_target",
 		"on_cancel": "gatepass_management.targets.guards.on_cancel_target",
+		"on_discard": "gatepass_management.targets.guards.on_cancel_target",
 		"on_trash": "gatepass_management.targets.guards.on_trash_target",
 	},
 	"Sales Invoice": {
 		"validate": "gatepass_management.targets.guards.validate_target",
+		"on_update": "gatepass_management.targets.guards.on_update_target",
 		"before_submit": "gatepass_management.targets.guards.before_submit_target",
 		"on_submit": "gatepass_management.targets.guards.on_submit_target",
 		"on_cancel": "gatepass_management.targets.guards.on_cancel_target",
+		"on_discard": "gatepass_management.targets.guards.on_cancel_target",
 		"on_trash": "gatepass_management.targets.guards.on_trash_target",
 	},
 	"Purchase Order": {

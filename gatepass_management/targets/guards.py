@@ -241,6 +241,10 @@ def _already_processed(doc) -> dict[str, float]:
 
 
 def _check_total_quantity(doc, ctx):
+	"""A backstop for the per-row check. When that already reported the excess, stay quiet."""
+	if any(v.code == "TGT-QTY-ROW" for v in [*ctx.violations, *ctx.warnings]):
+		return
+
 	gp_total = flt(
 		frappe.db.get_value("Gate Pass", doc.gate_pass, "total_accepted_qty")
 	)
@@ -255,11 +259,8 @@ def _check_total_quantity(doc, ctx):
 	already = 0.0
 	if others:
 		child_doctype = frappe.get_meta(doc.doctype).get_field("items").options
-		already = flt(
-			frappe.db.get_value(
-				child_doctype, {"parent": ["in", others]}, "sum(qty)", as_dict=False
-			)
-			or 0
+		already = sum(
+			flt(qty) for qty in frappe.get_all(child_doctype, filters={"parent": ["in", others]}, pluck="qty")
 		)
 
 	current = sum(flt(r.qty) for r in doc.get("items") or [])
@@ -273,6 +274,42 @@ def _check_total_quantity(doc, ctx):
 			flt(already + current, 3), get_link_to_form("Gate Pass", doc.gate_pass), gp_total
 		),
 	)
+
+
+def on_update_target(doc, method=None):
+	"""Keep each Target link at the quantity the document really holds.
+
+	The pass writes the link at its own count when it makes the document. The store may then
+	change Accepted Qty. The link must follow, or the pass counts goods that were never
+	received and refuses a second document for the rest.
+	"""
+	if not guards.is_active(doc) or not doc.get("gate_pass"):
+		return
+
+	qty_by_pass_row = {
+		row.get("gate_pass_item"): flt(row.qty) for row in doc.get("items") or [] if row.get("gate_pass_item")
+	}
+	if not qty_by_pass_row:
+		return
+
+	changed = False
+	for ref in frappe.get_all(
+		"Gate Pass Reference",
+		filters={
+			"parent": doc.gate_pass,
+			"reference_doctype": doc.doctype,
+			"reference_name": doc.name,
+			"link_type": "Target",
+		},
+		fields=["name", "reference_row", "qty"],
+	):
+		qty = qty_by_pass_row.get(ref.reference_row)
+		if qty is not None and flt(ref.qty) != qty:
+			frappe.db.set_value("Gate Pass Reference", ref.name, "qty", qty, update_modified=False)
+			changed = True
+
+	if changed:
+		_sync_gate_pass(doc.gate_pass)
 
 
 def on_submit_target(doc, method=None):

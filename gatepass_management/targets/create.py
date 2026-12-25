@@ -58,14 +58,14 @@ def create_target(gate_pass: str, target_doctype: str | None = None, raise_on_er
 	# Serialise concurrent attempts on the same gate pass.
 	frappe.db.get_value("Gate Pass", gate_pass, "name", for_update=True)
 
-	existing = _existing_targets(gate_pass, target_doctype)
+	existing = _live_targets(gate_pass, target_doctype)
 	remaining = _remaining_by_row(gp, target_doctype)
 
 	if not remaining:
-		links = ", ".join(get_link_to_form(target_doctype, n) for n in existing)
 		frappe.throw(
-			_("Everything on this Gate Pass has already been processed.{0}").format(
-				_("<br>Existing documents: {0}").format(links) if links else ""
+			_("Everything on this Gate Pass already has a {0}.{1}").format(
+				_(target_doctype),
+				_("<br>Existing documents: {0}").format(existing) if existing else "",
 			),
 			title=_("Already processed"),
 		)
@@ -140,7 +140,7 @@ def _build_one(gp, config, target_doctype, source_document, rows) -> str:
 				"reference_doctype": target_doctype,
 				"reference_name": target.name,
 				"reference_row": row.name,
-				"qty": flt(row.accepted_qty),
+				"qty": _take_qty(row),
 				"link_type": "Target",
 				"created_on": now_datetime(),
 				"created_by": frappe.session.user,
@@ -153,7 +153,7 @@ def _build_one(gp, config, target_doctype, source_document, rows) -> str:
 	log_event(
 		gate_pass=gp.name, event="Target Created",
 		reference_doctype=target_doctype, reference_name=target.name,
-		qty_delta=sum(flt(r.accepted_qty) for r in rows),
+		qty_delta=sum(_take_qty(r) for r in rows),
 		message=_("Created {0} {1}").format(_(target_doctype), target.name),
 	)
 	get_logger().info(
@@ -201,6 +201,11 @@ def _generic_map(gp, config, target_doctype, source_document, rows):
 	return target
 
 
+def _take_qty(gp_row) -> float:
+	"""The qty a new document takes from this row: what is left, else the accepted qty."""
+	return flt(gp_row.get("take_qty") or gp_row.accepted_qty)
+
+
 def _apply_qty(item, gp_row):
 	"""Push the gate's physical count into the target.
 
@@ -213,9 +218,15 @@ def _apply_qty(item, gp_row):
 	    Rejected Qty  = Shortage + Damaged + Rejected at Gate
 	    Received Qty  = Accepted + Rejected Qty   (= the gate Qty)
 	"""
-	accepted = flt(gp_row.accepted_qty)
-	rejected = flt(gp_row.shortage_qty) + flt(gp_row.damaged_qty) + flt(gp_row.rejected_qty)
+	accepted = _take_qty(gp_row)
+	# A later document takes only what is left. The first one took the gate's rejection.
+	partial = accepted < flt(gp_row.accepted_qty)
+	rejected = 0 if partial else flt(gp_row.shortage_qty) + flt(gp_row.damaged_qty) + flt(gp_row.rejected_qty)
 	item.qty = accepted
+	if item.meta.has_field("gate_pass_source_qty"):
+		item.gate_pass_source_qty = flt(gp_row.source_qty)
+	if item.meta.has_field("gate_pass_in_qty"):
+		item.gate_pass_in_qty = flt(gp_row.qty)
 
 	if item.meta.has_field("received_qty"):
 		item.received_qty = accepted + rejected
@@ -307,13 +318,24 @@ def _apply_field_map(gp, config, target):
 			target.set(row.target_field, value)
 
 
-def _existing_targets(gate_pass: str, target_doctype: str) -> list[str]:
-	return frappe.get_all(
+def _live_targets(gate_pass: str, target_doctype: str) -> str:
+	"""Links to this pass's documents that are still alive, each with its state.
+
+	A cancelled or discarded document is not alive: it released its quantity.
+	"""
+	states = {0: _("Draft"), 1: _("Submitted")}
+	names = frappe.get_all(
 		"Gate Pass Reference",
 		filters={"parent": gate_pass, "reference_doctype": target_doctype},
 		pluck="reference_name",
 		distinct=True,
 	)
+	links = []
+	for name in names:
+		docstatus = frappe.db.get_value(target_doctype, name, "docstatus")
+		if docstatus in states:
+			links.append(f"{get_link_to_form(target_doctype, name)} ({states[docstatus]})")
+	return ", ".join(links)
 
 
 def _remaining_by_row(gp, target_doctype) -> dict[str, float]:
@@ -344,6 +366,8 @@ def _group_by_source(gp, remaining: dict[str, float]) -> dict[str, list]:
 	for row in gp.items:
 		if row.name not in remaining:
 			continue
+		# What this document takes: the part of the row no other live document holds.
+		row.take_qty = remaining[row.name]
 		grouped.setdefault(row.source_document or gp.source_document, []).append(row)
 	return grouped
 

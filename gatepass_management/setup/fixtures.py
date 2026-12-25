@@ -40,6 +40,32 @@ _GATE_PASS_ITEM_LINK = {
 	"print_hide": 1,
 }
 
+# Shown on a receipt row made from a gate pass: the ordered qty, beside the gate-in qty.
+_SOURCE_QTY = {
+	"fieldname": "gate_pass_source_qty",
+	"fieldtype": "Float",
+	"label": "Source Qty",
+	"insert_after": "qty",
+	"read_only": 1,
+	"no_copy": 1,
+	"in_list_view": 1,
+	"columns": 1,
+	"description": "Qty on the source document, from the Gate Pass.",
+}
+
+# Shown on a receipt row made from a gate pass: the Qty on the gate pass row, read-only.
+_GATE_IN_QTY = {
+	"fieldname": "gate_pass_in_qty",
+	"fieldtype": "Float",
+	"label": "Gate In Qty",
+	"insert_after": "received_qty",
+	"read_only": 1,
+	"no_copy": 1,
+	"in_list_view": 1,
+	"columns": 1,
+	"description": "Qty on the Gate Pass row.",
+}
+
 CUSTOM_FIELDS = {
 	"Purchase Receipt": [
 		dict(_GATE_PASS_LINK, insert_after="supplier"),
@@ -71,7 +97,11 @@ CUSTOM_FIELDS = {
 			"no_copy": 1,
 		},
 	],
-	"Purchase Receipt Item": [dict(_GATE_PASS_ITEM_LINK, insert_after="uom")],
+	"Purchase Receipt Item": [
+		dict(_GATE_PASS_ITEM_LINK, insert_after="uom"),
+		_SOURCE_QTY,
+		_GATE_IN_QTY,
+	],
 	"Purchase Invoice": [
 		dict(_GATE_PASS_LINK, insert_after="supplier"),
 		{
@@ -87,7 +117,11 @@ CUSTOM_FIELDS = {
 	"Subcontracting Receipt": [
 		dict(_GATE_PASS_LINK, insert_after="supplier"),
 	],
-	"Subcontracting Receipt Item": [dict(_GATE_PASS_ITEM_LINK, insert_after="stock_uom")],
+	"Subcontracting Receipt Item": [
+		dict(_GATE_PASS_ITEM_LINK, insert_after="stock_uom"),
+		_SOURCE_QTY,
+		_GATE_IN_QTY,
+	],
 	"Stock Entry": [dict(_GATE_PASS_LINK, insert_after="company")],
 	"Stock Entry Detail": [dict(_GATE_PASS_ITEM_LINK, insert_after="uom")],
 	"Delivery Note": [dict(_GATE_PASS_LINK, insert_after="customer")],
